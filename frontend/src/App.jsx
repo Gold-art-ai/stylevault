@@ -10,8 +10,6 @@ import Toast from "./components/Toast";
 import {
   apiFetch,
   demoCategories,
-  demoCustomers,
-  demoOrders,
   demoProducts,
   unwrapPage,
 } from "./data";
@@ -38,8 +36,8 @@ function App() {
   const [activeTab, setActiveTab] = useState("login");
   const [products, setProducts] = useState(demoProducts);
   const [categories, setCategories] = useState(demoCategories);
-  const [customers, setCustomers] = useState(demoCustomers);
-  const [orders, setOrders] = useState(demoOrders);
+  const [customers, setCustomers] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [reports, setReports] = useState(null);
   const [cart, setCart] = useState([]);
   const [user, setUser] = useState(null);
@@ -100,36 +98,32 @@ function App() {
   }, [notify]);
 
   const loadCustomers = useCallback(async () => {
-    await runApi(async () => {
-      const [customerData, topSpendersData] = await Promise.all([
-        apiFetch("/api/customers"),
-        apiFetch("/api/customers/top-spenders"),
-      ]);
+    return await runApi(async () => {
+      const customerData = await apiFetch("/api/customers");
       setCustomers(asList(customerData));
-      return asList(topSpendersData);
-    }, "Customer records loaded.").then((topSpendersData) => {
-      setCustomers((current) => {
-        const byId = new Map(current.map((customer) => [customer.id, customer]));
-        topSpendersData.forEach((customer) => byId.set(customer.id, { ...byId.get(customer.id), ...customer }));
-        return Array.from(byId.values());
-      });
-    });
+      return asList(customerData);
+    }, "Customer records loaded.");
   }, [runApi]);
 
-  const loadOrders = useCallback(async () => {
-    await runApi(async () => {
-      const data = await apiFetch("/api/orders?page=0&size=50&sortBy=orderDate&direction=desc");
+  const loadOrders = useCallback(async (customerId) => {
+    return await runApi(async () => {
+      const path = customerId
+        ? `/api/orders/customer/${customerId}?page=0&size=50`
+        : "/api/orders?page=0&size=50&sortBy=orderDate&direction=desc";
+      const data = await apiFetch(path);
       setOrders(asList(data));
+      return asList(data);
     }, "Orders loaded.");
   }, [runApi]);
 
   const loadReports = useCallback(async () => {
-    await runApi(async () => {
+    return await runApi(async () => {
       const [bestSellers, revenue] = await Promise.all([
         apiFetch("/api/orders/best-sellers?top=5"),
         apiFetch("/api/orders/revenue-by-category"),
       ]);
       setReports({ bestSellers: bestSellers || [], revenue: revenue || [] });
+      return { bestSellers: bestSellers || [], revenue: revenue || [] };
     }, "Reports loaded.");
   }, [runApi]);
 
@@ -153,15 +147,46 @@ function App() {
     const portalSwitch = window.setTimeout(() => {
       if (!user) {
         setActiveTab("login");
+        setCustomers([]);
+        setOrders([]);
+        setReports(null);
         return;
       }
-      const nextTab = roleOf(user) === "ADMIN" ? "inventory" : "shop";
-      setActiveTab(nextTab);
-      loadCustomers().catch(() => {});
-      loadOrders().catch(() => {});
+      const role = roleOf(user);
+      setActiveTab(role === "ADMIN" ? "inventory" : "shop");
+      loadCustomers()
+        .then((loadedCustomers) => {
+          if (role === "ADMIN") {
+            loadOrders().catch(() => {});
+            loadReports().catch(() => {});
+            return;
+          }
+          const match = loadedCustomers.find(
+            (customer) => customer.email?.toLowerCase() === user.email?.toLowerCase(),
+          );
+          if (match?.id) {
+            loadOrders(match.id).catch(() => {});
+          } else {
+            const fallbackName = user.email?.split("@")[0]?.replace(/[._-]+/g, " ") || "StyleVault Customer";
+            apiFetch("/api/customers", {
+              method: "POST",
+              body: JSON.stringify({ name: fallbackName, email: user.email }),
+            })
+              .then((created) => {
+                setCustomers((current) => [...current, created]);
+                loadOrders(created.id).catch(() => {});
+                notify("Customer profile linked to your account.");
+              })
+              .catch(() => {
+                setOrders([]);
+                notify("Customer profile not found yet. Ask admin to link your email.");
+              });
+          }
+        })
+        .catch(() => {});
     }, 0);
     return () => window.clearTimeout(portalSwitch);
-  }, [loadCustomers, loadOrders, user]);
+  }, [loadCustomers, loadOrders, loadReports, notify, user]);
 
   const topSpenders = useMemo(() => {
     const customerList = Array.isArray(customers) ? customers : [];
@@ -282,6 +307,7 @@ function App() {
       setOrders((current) => [created, ...current]);
       setCart([]);
       await loadCatalog();
+      await loadOrders(isCustomer ? customerId : undefined);
     }, "Order placed.");
   };
 
@@ -316,15 +342,7 @@ function App() {
         body: JSON.stringify({ email, password }),
       });
       setUser(data);
-      try {
-        const created = await apiFetch("/api/customers", {
-          method: "POST",
-          body: JSON.stringify({ name, email }),
-        });
-        setCustomers((current) => [...current, created]);
-      } catch {
-        await loadCustomers().catch(() => {});
-      }
+      await loadCustomers().catch(() => {});
       setAuthOpen(false);
     }, "Customer account created.");
   };
@@ -407,7 +425,7 @@ function App() {
           onCartRemove={(id) => setCart((current) => current.filter((item) => item.id !== id))}
           onPlaceOrder={placeOrder}
           onLoadReports={loadReports}
-          onLoadOrders={loadOrders}
+          onLoadOrders={() => loadOrders(isCustomer ? currentCustomer?.id : undefined)}
           onStatusChange={updateOrderStatus}
           lockedCustomer={isCustomer ? currentCustomer : null}
           canManageOrders={isAdmin}

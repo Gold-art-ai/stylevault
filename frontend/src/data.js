@@ -1,104 +1,116 @@
-export const API_BASE =
-  import.meta.env.VITE_API_BASE ||
-  localStorage.getItem("stylevaultApiBase") ||
-  "http://localhost:8080";
+export const money = (amount) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(amount);
+};
 
-export const PRODUCT_IMAGES = [
-  "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1615874959474-d609969a20ed?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1600210492493-0946911123ea?auto=format&fit=crop&w=900&q=80",
-];
+export const HERO_IMAGE = "/sheer_curtains_1.png";
 
-export const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1616046229478-9901c5536a45?auto=format&fit=crop&w=1200&q=80";
+const CURTAIN_IMAGES = {
+  sheer: [
+    "/sheer_curtains_1.png",
+    "/sheer_curtains_2.png",
+    "/linen_curtains_1.png"
+  ],
+  blackout: [
+    "/blackout_curtains_1.png",
+    "/velvet_curtains_1.png",
+    "/sheer_curtains_2.png"
+  ],
+  linen: [
+    "/linen_curtains_1.png",
+    "/sheer_curtains_1.png",
+    "/outdoor_curtains_1.png"
+  ],
+  velvet: [
+    "/velvet_curtains_1.png",
+    "/blackout_curtains_1.png",
+    "/linen_curtains_1.png"
+  ],
+  outdoor: [
+    "/outdoor_curtains_1.png",
+    "/sheer_curtains_1.png",
+    "/linen_curtains_1.png"
+  ],
+  default: "/linen_curtains_1.png"
+};
+
+export const productImage = (p) => {
+  if (p?.image) return p.image;
+  
+  const categoryName = (p?.category?.name || "").toLowerCase();
+  const id = p?.id || 0;
+  
+  let list = [];
+  if (categoryName.includes("sheer")) {
+    list = CURTAIN_IMAGES.sheer;
+  } else if (categoryName.includes("blackout") || categoryName.includes("dark")) {
+    list = CURTAIN_IMAGES.blackout;
+  } else if (categoryName.includes("linen")) {
+    list = CURTAIN_IMAGES.linen;
+  } else if (categoryName.includes("velvet")) {
+    list = CURTAIN_IMAGES.velvet;
+  } else if (categoryName.includes("outdoor") || categoryName.includes("patio")) {
+    list = CURTAIN_IMAGES.outdoor;
+  }
+  
+  if (list.length > 0) {
+    return list[id % list.length];
+  }
+  
+  return CURTAIN_IMAGES.default;
+};
+
+export const ORDER_STATUSES = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"];
 
 export const demoCategories = [
-  { id: 1, name: "Sheer Curtains",   description: "Lightweight light-filtering curtains" },
-  { id: 2, name: "Blackout Curtains",description: "Full light-blocking panels" },
-  { id: 3, name: "Linen Curtains",   description: "Natural textured linen" },
-  { id: 4, name: "Velvet Curtains",  description: "Rich dramatic interiors" },
-  { id: 5, name: "Outdoor Curtains", description: "Weather-resistant patio curtains" },
+  { id: 1, name: "Luxury Velvet" },
+  { id: 2, name: "Natural Linen" },
+  { id: 3, name: "Minimalist Sheer" }
 ];
 
-const rawProducts = [
-  ["Ivory Cloud Panel",     "Ivory",         "Sheer Curtains",   89.99, 30, "140x260cm", "Silk Blend"],
-  ["Pearl Voile Drape",     "Pearl White",   "Sheer Curtains",   74.99, 25, "140x240cm", "Polyester"],
-  ["Blush Whisper Panel",   "Blush",         "Sheer Curtains",   94.99, 18, "140x280cm", "Voile"],
-  ["Midnight Seal Panel",   "Charcoal",      "Blackout Curtains",129.99,20, "140x260cm", "Thermal Microfiber"],
-  ["Eclipse Room Darkener", "Slate Grey",    "Blackout Curtains",159.99,15, "200x260cm", "Velour Layered"],
-  ["Onyx Thermal Curtain",  "Black",         "Blackout Curtains",144.99,12, "140x240cm", "Polyester-Cotton"],
-  ["Natural Linen Cascade", "Natural",       "Linen Curtains",  179.99, 22, "140x260cm", "100% Belgian Linen"],
-  ["Sandstone Linen Panel", "Sandstone",     "Linen Curtains",  189.99, 10, "140x280cm", "Flax Linen"],
-  ["Fog Linen Drape",       "Fog Grey",      "Linen Curtains",  199.99,  8, "200x260cm", "Linen-Viscose"],
-  ["Royal Emerald Velvet",  "Emerald",       "Velvet Curtains", 249.99,  6, "140x260cm", "Cotton Velvet"],
-  ["Noir Velvet Statement", "Midnight Black","Velvet Curtains", 279.99,  4, "140x280cm", "Plush Velvet"],
-  ["Bordeaux Velvet Panel", "Bordeaux",      "Velvet Curtains", 299.99,  5, "200x260cm", "Heavy Velvet"],
-  ["Coastal Breeze Panel",  "Off White",     "Outdoor Curtains",119.99, 20, "140x240cm", "Acrylic Canvas"],
-  ["Terra Patio Drape",     "Terracotta",    "Outdoor Curtains",134.99, 14, "200x240cm", "Teflon-Coated Polyester"],
-  ["Sage Garden Curtain",   "Sage Green",    "Outdoor Curtains",109.99, 18, "140x240cm", "Water-Repellent Canvas"],
-];
-
-export const demoProducts = rawProducts.map(
-  ([name, color, categoryName, price, stockQuantity, dimensions, material], idx) => ({
-    id: idx + 1, name, brand: "StyleVault", color, price, stockQuantity,
-    dimensions, material,
-    category: demoCategories.find((c) => c.name === categoryName),
-  })
-);
-
-export const demoCustomers = [
-  { id: 1, name: "Eleanor Vance",   email: "eleanor@vance.com",        phone: "+1 (555) 902-1234", address: "742 Evergreen Terrace, Springfield" },
-  { id: 2, name: "Arthur Pendelton",email: "arthur@pendelton.net",      phone: "+1 (555) 304-5829", address: "10 Downing St, London" },
-  { id: 3, name: "Clara Oswald",    email: "clara.oswald@gmail.com",    phone: "+1 (555) 830-4920", address: "42 Gallifrey Ave, Cardiff" },
-];
-
-export const demoOrders = [
+export const demoProducts = [
   {
-    id: 1001,
-    orderDate: new Date(Date.now() - 86400000 * 2).toISOString(),
-    status: "DELIVERED",
-    totalAmount: 359.98,
-    customer: demoCustomers[0],
-    items: [{ id: 1, price: 179.99, quantity: 2, product: demoProducts[6] }],
+    id: 1,
+    name: "Classic Velvet Drapes",
+    price: 145.00,
+    image: "/velvet_curtains_1.png",
+    stockQuantity: 10,
+    category: { id: 1, name: "Luxury Velvet" },
+    brand: "StyleVault",
+    color: "Deep Burgundy",
+    material: "Velvet",
   },
   {
-    id: 1002,
-    orderDate: new Date(Date.now() - 86400000).toISOString(),
-    status: "PENDING",
-    totalAmount: 249.99,
-    customer: demoCustomers[1],
-    items: [{ id: 2, price: 249.99, quantity: 1, product: demoProducts[9] }],
+    id: 2,
+    name: "Sheer Natural Linen",
+    price: 68.00,
+    image: "/linen_curtains_1.png",
+    stockQuantity: 4,
+    category: { id: 2, name: "Linen" }
   },
-];
-
-export const ORDER_STATUSES = ["PENDING","CONFIRMED","SHIPPED","DELIVERED","CANCELLED"];
-
-export const money = (v) =>
-  `$${Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-export const productImage = (product) =>
-  PRODUCT_IMAGES[(Number(product.id) - 1) % PRODUCT_IMAGES.length];
-
-export async function apiFetch(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    credentials: "include",
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options,
-  });
-  const text = await res.text();
-  let data = null;
-  if (text) {
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = text;
-    }
+  {
+    id: 3,
+    name: "Modern Geometric Panels",
+    price: 92.50,
+    image: "/sheer_curtains_1.png",
+    stockQuantity: 15,
+    category: { id: 3, name: "Modern" }
   }
-  if (!res.ok) throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
-  return data;
-}
+];
 
-export const unwrapPage = (p) => (Array.isArray(p) ? p : p?.content || []);
+export const unwrapPage = (data) => {
+  if (data && data.content && Array.isArray(data.content)) return data.content;
+  return data;
+};
+
+export const apiFetch = async (url, options = {}) => {
+  const response = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  });
+  if (response.status === 204) return null;
+  if (!response.ok) throw new Error(`API Error: ${response.status}`);
+  return response.json();
+};

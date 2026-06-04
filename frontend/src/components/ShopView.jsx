@@ -1,16 +1,25 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { money, productImage } from "../data";
 import { HERO_IMAGE } from "../data";
+
+const PAGE_SIZES = [6, 12, 24];
 
 export default function ShopView({ products, categories, productCount, onAddToCart }) {
   const [search, setSearch]         = useState("");
   const [category, setCategory]     = useState("all");
   const [sort, setSort]             = useState("name:asc");
   const [lowStockOnly, setLowStock] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize]     = useState(12);
   const productList = Array.isArray(products) ? products : [];
   const categoryList = Array.isArray(categories) ? categories : [];
 
-  const filtered = productList
+  // Reset to page 1 whenever any filter/sort changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, category, sort, lowStockOnly, pageSize]);
+
+  const filtered = useMemo(() => productList
     .filter((p) => {
       const haystack = `${p.name} ${p.brand} ${p.color} ${p.material} ${p.category?.name}`.toLowerCase();
       const matchSearch   = haystack.includes(search.toLowerCase());
@@ -24,7 +33,32 @@ export default function ShopView({ products, categories, productCount, onAddToCa
       let vb = b[key] ?? "";
       const result = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb));
       return dir === "desc" ? -result : result;
-    });
+    }), [productList, search, category, sort, lowStockOnly]);
+
+  // Pagination calculations
+  const totalItems = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const endIdx = Math.min(startIdx + pageSize, totalItems);
+  const paginatedProducts = filtered.slice(startIdx, endIdx);
+
+  // Build visible page numbers (max 7 with ellipsis)
+  const getPageNumbers = () => {
+    const pages = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (safePage > 3) pages.push("…");
+      const start = Math.max(2, safePage - 1);
+      const end = Math.min(totalPages - 1, safePage + 1);
+      for (let i = start; i <= end; i++) pages.push(i);
+      if (safePage < totalPages - 2) pages.push("…");
+      pages.push(totalPages);
+    }
+    return pages;
+  };
 
   return (
     <section className="tab-content active">
@@ -105,19 +139,26 @@ export default function ShopView({ products, categories, productCount, onAddToCa
         </div>
       </div>
 
-      {/* ── Products grid ── */}
+      {/* ── Products grid header ── */}
       <div className="section-title-wrapper">
         <span className="section-kicker">Catalog</span>
-        <h2 className="section-main-title">Storefront Collection</h2>
+        <div className="section-title-row">
+          <h2 className="section-main-title">Storefront Collection</h2>
+          <span className="results-count">
+            {totalItems === 0
+              ? "No results"
+              : `Showing ${startIdx + 1}–${endIdx} of ${totalItems} product${totalItems !== 1 ? "s" : ""}`}
+          </span>
+        </div>
       </div>
 
       <div className="products-grid-container" aria-live="polite">
-        {filtered.length === 0 ? (
+        {paginatedProducts.length === 0 ? (
           <div className="empty-state" style={{ gridColumn: "1/-1" }}>
             <p>No products match your current filters.</p>
           </div>
         ) : (
-          filtered.map((p) => {
+          paginatedProducts.map((p) => {
             const low = Number(p.stockQuantity) <= 6;
             return (
               <article key={p.id} className="product-card">
@@ -147,6 +188,71 @@ export default function ShopView({ products, categories, productCount, onAddToCa
           })
         )}
       </div>
+
+      {/* ── Pagination ── */}
+      {totalItems > 0 && (
+        <nav className="pagination-bar" aria-label="Product pagination">
+          <div className="pagination-info">
+            <div className="custom-select-wrapper page-size-select">
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                aria-label="Products per page"
+              >
+                {PAGE_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size} per page
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="pagination-controls">
+            <button
+              className="pagination-btn pagination-prev"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+              aria-label="Previous page"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+              <span>Prev</span>
+            </button>
+
+            <div className="pagination-pages">
+              {getPageNumbers().map((page, i) =>
+                page === "…" ? (
+                  <span key={`ellipsis-${i}`} className="pagination-ellipsis">…</span>
+                ) : (
+                  <button
+                    key={page}
+                    className={`pagination-page-btn${page === safePage ? " active" : ""}`}
+                    onClick={() => setCurrentPage(page)}
+                    aria-label={`Go to page ${page}`}
+                    aria-current={page === safePage ? "page" : undefined}
+                  >
+                    {page}
+                  </button>
+                )
+              )}
+            </div>
+
+            <button
+              className="pagination-btn pagination-next"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage >= totalPages}
+              aria-label="Next page"
+            >
+              <span>Next</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </div>
+        </nav>
+      )}
     </section>
   );
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { money } from "../data";
 
 export default function CustomersView({
-  customers, topSpenders, onLoadCustomers, onCreateCustomer, onUpdateCustomer, onDeleteCustomer
+  customers, topSpenders, onLoadCustomers, onUpdateCustomer, onDeleteCustomer
 }) {
   const [editId, setEditId] = useState(null);
   const [form, setForm]     = useState({ name: "", email: "", phone: "", address: "" });
@@ -19,7 +19,6 @@ export default function CustomersView({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (editId) { onUpdateCustomer(editId, form); }
-    else        { onCreateCustomer(form); }
     resetForm();
   };
 
@@ -101,36 +100,42 @@ export default function CustomersView({
           <div className="panel-header">
             <div>
               <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.4rem", fontWeight: 600 }}>
-                {editId ? `Editing #${editId}` : "Register Customer"}
+            {editId ? `Modify Profile #${editId}` : "Customer Details"}
               </h3>
               <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
-                {editId ? "Modify profile details" : "Save for order placement"}
+            {editId ? "Update contact or delivery info" : "Select a record to view details"}
               </p>
             </div>
             {editId && <button className="btn-text-only" onClick={resetForm}>Cancel</button>}
           </div>
 
-          <form className="atelier-form" onSubmit={handleSubmit}>
-            <div className="form-input-group">
-              <label>Full Name *</label>
-              <input type="text" value={form.name} onChange={(e) => set("name", e.target.value)} required />
+          {editId ? (
+            <form className="atelier-form" onSubmit={handleSubmit}>
+              <div className="form-input-group">
+                <label>Full Name *</label>
+                <input type="text" value={form.name} onChange={(e) => set("name", e.target.value)} required />
+              </div>
+              <div className="form-input-group">
+                <label>Email *</label>
+                <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} required />
+              </div>
+              <div className="form-input-group">
+                <label>Phone</label>
+                <input type="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+              </div>
+              <div className="form-input-group">
+                <label>Address</label>
+                <input type="text" value={form.address} onChange={(e) => set("address", e.target.value)} />
+              </div>
+              <button type="submit" className="btn-primary form-submit-btn">
+                Update Profile
+              </button>
+            </form>
+          ) : (
+            <div className="empty-state" style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.6 }}>
+          <p>Select a customer record from the list to view or edit their profile details.</p>
             </div>
-            <div className="form-input-group">
-              <label>Email *</label>
-              <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} required />
-            </div>
-            <div className="form-input-group">
-              <label>Phone</label>
-              <input type="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} />
-            </div>
-            <div className="form-input-group">
-              <label>Address</label>
-              <input type="text" value={form.address} onChange={(e) => set("address", e.target.value)} />
-            </div>
-            <button type="submit" className="btn-primary form-submit-btn">
-              {editId ? "Update Profile" : "Save Customer"}
-            </button>
-          </form>
+          )}
         </div>
       </div>
     </section>
